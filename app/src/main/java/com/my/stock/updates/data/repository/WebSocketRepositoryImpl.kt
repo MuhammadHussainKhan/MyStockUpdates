@@ -56,9 +56,8 @@ class WebSocketRepositoryImpl @Inject constructor(
         client.disconnect()
     }
 
-    override suspend fun sendMessage(message: String) {
-        withContext(Dispatchers.IO) { client.send(message) }
-    }
+    override fun getStock(symbol: String): Stock? = _stockMap.value[symbol]
+
 
     // Every 2 seconds, send a price update for each symbol
     private fun startPriceTicker() {

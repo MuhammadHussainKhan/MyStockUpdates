@@ -16,8 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.my.stock.updates.presentation.MainEffect
-import com.my.stock.updates.presentation.MainViewModel
+import androidx.navigation.compose.rememberNavController
+
+import com.my.stock.updates.presentation.navigation.StockNavGraph
 import com.my.stock.updates.ui.theme.MyStockupdatesTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -25,30 +26,19 @@ import dagger.hilt.android.AndroidEntryPoint
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MyStockupdatesTheme {
-                val state by viewModel.state.collectAsStateWithLifecycle()
                 // Collect one-time effects
-                LaunchedEffect(Unit) {
-                    viewModel.effect.collect { effect ->
-                        when (effect) {
-                            is MainEffect.ShowToast ->
-                                Toast.makeText(this@MainActivity, effect.message, Toast.LENGTH_SHORT).show()
-                            is MainEffect.NavigateToError -> { /* navigate */ }
-                        }
-                    }
-                }
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                val navController = rememberNavController()
+
+                StockNavGraph(
+                    navController = navController,
+                    modifier = Modifier.fillMaxSize()
+                )
 
             }
         }

@@ -6,11 +6,10 @@ import kotlinx.coroutines.flow.Flow
 
 interface WebSocketRepository {
     val stocks: Flow<List<Stock>>
-
     val connectionState: Flow<ConnectionState>
     suspend fun connect()
     suspend fun disconnect()
-    suspend fun sendMessage(message: String)
+    fun getStock(symbol: String): Stock?
 
 }
 
