@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -43,13 +46,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.my.stock.updates.domain.model.Stock
 import com.my.stock.updates.domain.repository.ConnectionState
 import com.my.stock.updates.presentation.screens.FlashType
+import com.my.stock.updates.presentation.screens.feed.FeedScreen
 import com.my.stock.updates.presentation.screens.feed.PriceChangeBadge
+import com.my.stock.updates.ui.theme.MyStockupdatesTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
     onNavigateBack: () -> Unit,
-    state: DetailState
+    state: DetailState = DetailState()
 ) {
 
 
@@ -92,7 +97,9 @@ fun DetailScreen(
         } else {
             DetailContent(
                 stock = stock,
-                state = state,
+                flashType = state.flashType?: FlashType.DOWN,
+                connectionState = state.connectionState,
+
                 modifier = Modifier.fillMaxSize().padding(padding)
             )
         }
@@ -102,12 +109,13 @@ fun DetailScreen(
 @Composable
 private fun DetailContent(
     stock: Stock,
-    state: DetailState,
+    flashType: FlashType,
+    connectionState: ConnectionState,
     modifier: Modifier = Modifier
 ) {
     val accentColor = if (stock.isUp) Color(0xFF00D68F) else Color(0xFFFF4757)
 
-    val flashBg = when (state.flashType) {
+    val flashBg = when (flashType) {
         FlashType.UP -> Color(0xFF00D68F).copy(alpha = 0.08f)
         FlashType.DOWN -> Color(0xFFFF4757).copy(alpha = 0.08f)
         null -> Color.Transparent
@@ -119,10 +127,11 @@ private fun DetailContent(
     )
 
     Column(
-        modifier = modifier
+        modifier = modifier.verticalScroll(rememberScrollState())
             .background(animatedFlash)
             .padding(20.dp),
-        horizontalAlignment = Alignment.Start
+        horizontalAlignment = Alignment.Start,
+
     ) {
 
         // Hero price card
@@ -220,7 +229,7 @@ private fun DetailContent(
         Spacer(modifier = Modifier.height(20.dp))
 
         // Feed status chip
-        val (dotColor, statusText) = when (state.connectionState) {
+        val (dotColor, statusText) = when (connectionState) {
             ConnectionState.CONNECTED ->
                 Color(0xFF00D68F) to "Live feed active"
             ConnectionState.CONNECTING ->
@@ -277,5 +286,36 @@ private fun StatCard(
                 fontFamily = FontFamily.Monospace
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun FeedDetailScreenPreview() {
+    MyStockupdatesTheme {
+        DetailScreen(onNavigateBack = {})
+
+    }
+}
+@Preview(showBackground = true)
+@Composable
+fun DetailStatCardPreview() {
+    MyStockupdatesTheme {
+        StatCard(label = "PREV CLOSE", value = "$12.00")
+
+    }
+}
+@Preview(showBackground = true)
+@Composable
+fun DetailContentCardPreview() {
+    MyStockupdatesTheme {
+        val stock = Stock(
+            symbol = "AAPL",
+            description = "Apple Inc.",
+            price = 12.2,
+            previousPrice = 11.0,
+        )
+        DetailContent(stock, flashType = FlashType.DOWN, connectionState = ConnectionState.CONNECTED)
+
     }
 }

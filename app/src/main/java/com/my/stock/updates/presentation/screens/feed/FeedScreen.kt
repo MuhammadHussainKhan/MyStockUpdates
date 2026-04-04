@@ -37,20 +37,24 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.my.stock.updates.Greeting
 import com.my.stock.updates.domain.model.Stock
 import com.my.stock.updates.domain.repository.ConnectionState
 import com.my.stock.updates.presentation.screens.FlashType
+import com.my.stock.updates.ui.theme.MyStockupdatesTheme
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(
-    state: FeedState,
-    onIntent: (FeedIntent) -> Unit,
-    effect: Flow<FeedEffect>,
+    state: FeedState = FeedState(),
+    onIntent: (FeedIntent) -> Unit= {},
+    effect: Flow<FeedEffect> = emptyFlow(),
 ) {
 
     // Handle one-time effects
@@ -137,7 +141,12 @@ private fun FeedTopBar(
                     ConnectionState.CONNECTED -> Color(0xFF00D68F)
                     ConnectionState.CONNECTING -> Color(0xFFFFC107)
                     ConnectionState.ERROR -> Color(0xFFFF4757)
-                    else -> Color(0xFF5A5A6E)
+                    else -> Color(0xFFFF4757)
+                }
+                val connectionText = when (connectionState) {
+                    ConnectionState.CONNECTED -> "Connected"
+                    ConnectionState.CONNECTING -> "Connecting…"
+                    else -> "Disconnected"
                 }
                 Box(
                     modifier = Modifier
@@ -147,7 +156,7 @@ private fun FeedTopBar(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "StockPulse",
+                    text = connectionText,
                     fontWeight = FontWeight.Black,
                     fontSize = 20.sp,
                     color = Color.White,
@@ -308,5 +317,27 @@ private fun EmptyFeedPlaceholder(
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun FeedScreenPreview() {
+    MyStockupdatesTheme {
+        FeedScreen()
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun FeedStockItemPreview() {
+    MyStockupdatesTheme {
+        val stock = Stock(
+            symbol = "AAPL",
+            description = "Apple Inc.",
+            price = 12.2,
+            previousPrice = 11.0,
+        )
+        StockRow(stock, FlashType.DOWN, onClick = {})
     }
 }
