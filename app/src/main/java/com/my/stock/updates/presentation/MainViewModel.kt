@@ -69,11 +69,11 @@ class MainViewModel @Inject constructor(
 
 
     private fun observeMessages() {
-        viewModelScope.launch {
+        /*viewModelScope.launch {
             repository.messages.collect { message ->
                 _state.update { it.copy(messages = it.messages + message) }
             }
-        }
+        }*/
     }
 
     private fun observeConnectionState() {

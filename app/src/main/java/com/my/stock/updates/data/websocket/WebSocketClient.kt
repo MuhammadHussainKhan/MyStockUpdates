@@ -1,5 +1,6 @@
 package com.my.stock.updates.data.websocket
 
+import android.util.Log
 import com.my.stock.updates.domain.model.WebSocketMessage
 import com.my.stock.updates.domain.repository.ConnectionState
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -18,44 +19,53 @@ class WebSocketClient @Inject constructor(
 ) {
     private var webSocket: WebSocket? = null
 
-    private val _messages = MutableSharedFlow<WebSocketMessage>()
-    val messages: SharedFlow<WebSocketMessage> = _messages
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 64)
+    val messages: SharedFlow<String> = _messages
 
     private val _connectionState = MutableStateFlow(ConnectionState.IDLE)
     val connectionState: StateFlow<ConnectionState> = _connectionState
-
-    fun connect(url: String) {
+    private val TAG = "WebSocketClient"
+    fun connect(url: String = "wss://ws.postman-echo.com/raw") {
+        if (_connectionState.value == ConnectionState.CONNECTED) return
         _connectionState.value = ConnectionState.CONNECTING
         val request = Request.Builder().url(url).build()
         webSocket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
-
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                Log.d(TAG, "onOpen: ${response.message}")
                 _connectionState.value = ConnectionState.CONNECTED
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                _messages.tryEmit(WebSocketMessage(content = text))
+//                Log.d(TAG, "onMessage: $text")
+                _messages.tryEmit(text)
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 _connectionState.value = ConnectionState.DISCONNECTED
+                Log.d(TAG, "onClosing: ")
                 webSocket.close(1000, null)
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                _connectionState.value = ConnectionState.DISCONNECTED
+                Log.d(TAG, "onClosed: ")
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 _connectionState.value = ConnectionState.ERROR
+                Log.e(TAG, "onFailure: ${response?.message?:""}", )
+                t.printStackTrace()
             }
         })
     }
 
     fun disconnect() {
-        webSocket?.close(1000, "User disconnected")
+        webSocket?.close(1000, "User stopped feed")
         webSocket = null
         _connectionState.value = ConnectionState.DISCONNECTED
     }
-    fun sendMessage(message: String): Boolean {
-        return webSocket?.send(message) ?: false
-    }
+
+    fun send(message: String): Boolean = webSocket?.send(message) ?: false
 
 
 }
